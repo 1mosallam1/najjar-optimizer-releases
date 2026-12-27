@@ -1,0 +1,39 @@
+name: Publish Mirrored Release
+
+on:
+  push:
+    branches:
+      - 'staging'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$(cat release-tag.txt | tr -d '[:space:]')"
+          if [ -z "$TAG" ]; then
+            echo "Missing release-tag.txt"
+            exit 1
+          fi
+          ls -lh assets/
+          gh release create "$TAG" assets/* \
+            --target main \
+            --title "Najjar Optimizer $TAG" \
+            --notes "Official Android APK & Smart Delta (.ndiff) release for Najjar Optimizer $TAG." \
+            || gh release upload "$TAG" assets/* --clobber
+
+      - name: Delete temporary staging branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git push origin --delete staging || true
